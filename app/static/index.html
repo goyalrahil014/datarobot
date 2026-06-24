@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Data Analyst Agent</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.0/marked.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#0e0e1a;--sidebar:#111122;--surface:#161628;--surface2:#1c1c32;
+  --border:#252540;--border2:#2e2e50;
+  --accent:#7c6af7;--accent2:#9d8fff;--accent-glow:rgba(124,106,247,0.15);
+  --red:#e94560;--green:#22c55e;--yellow:#f59e0b;
+  --text:#e2e2f0;--text2:#9090b0;--text3:#5a5a7a;
+  --font:'Segoe UI',system-ui,sans-serif;
+  --mono:'Cascadia Code','Fira Code','JetBrains Mono',monospace;
+}
+html,body{height:100%;overflow:hidden;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex;height:100vh;}
+
+/* ── Sidebar ── */
+.sidebar{width:260px;min-width:260px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
+.sidebar-header{padding:1.1rem 1rem 0.8rem;border-bottom:1px solid var(--border);}
+.agent-badge{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.7rem;}
+.agent-icon{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#c084fc);display:flex;align-items:center;justify-content:center;font-size:1rem;}
+.agent-name{font-size:0.95rem;font-weight:600;color:var(--text);}
+.agent-ver{font-size:0.7rem;background:var(--surface2);color:var(--accent2);padding:1px 7px;border-radius:10px;border:1px solid var(--border2);}
+.new-chat-btn{width:100%;padding:0.55rem;background:var(--accent);color:white;border:none;border-radius:8px;cursor:pointer;font-size:0.85rem;font-weight:500;display:flex;align-items:center;justify-content:center;gap:0.4rem;transition:background 0.15s;}
+.new-chat-btn:hover{background:var(--accent2);}
+.sidebar-section{padding:0.6rem 1rem 0.3rem;font-size:0.7rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;}
+.suggestions-list{flex:1;overflow-y:auto;padding:0 0.5rem 0.5rem;}
+.suggestion-item{padding:0.55rem 0.7rem;border-radius:7px;cursor:pointer;font-size:0.8rem;color:var(--text2);line-height:1.4;transition:all 0.15s;margin-bottom:2px;}
+.suggestion-item:hover{background:var(--surface2);color:var(--text);}
+.sidebar-footer{padding:0.8rem 1rem;border-top:1px solid var(--border);}
+.model-pill{display:flex;align-items:center;gap:0.4rem;font-size:0.75rem;color:var(--text3);}
+.model-dot{width:6px;height:6px;border-radius:50%;background:var(--green);}
+
+/* ── Main ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+.topbar{padding:0.75rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--sidebar);}
+.topbar-left{display:flex;align-items:center;gap:0.7rem;}
+.topbar-title{font-size:0.95rem;font-weight:600;}
+.topbar-sub{font-size:0.78rem;color:var(--text3);}
+.topbar-right{display:flex;align-items:center;gap:0.5rem;}
+.status-badge{display:flex;align-items:center;gap:0.35rem;font-size:0.75rem;color:var(--green);background:rgba(34,197,94,0.1);padding:3px 10px;border-radius:20px;border:1px solid rgba(34,197,94,0.2);}
+.icon-btn{background:transparent;border:1px solid var(--border);color:var(--text2);padding:5px 10px;border-radius:6px;cursor:pointer;font-size:0.8rem;transition:all 0.15s;}
+.icon-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── Chat area ── */
+.chat-area{flex:1;overflow-y:auto;padding:1.5rem 1.2rem;display:flex;flex-direction:column;gap:1.2rem;}
+.chat-area::-webkit-scrollbar{width:4px;}
+.chat-area::-webkit-scrollbar-track{background:transparent;}
+.chat-area::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* Welcome */
+.welcome{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;text-align:center;padding:2rem;gap:1rem;}
+.welcome-icon{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,var(--accent),#c084fc);display:flex;align-items:center;justify-content:center;font-size:2rem;margin-bottom:0.5rem;}
+.welcome h2{font-size:1.4rem;font-weight:600;color:var(--text);}
+.welcome p{font-size:0.88rem;color:var(--text2);max-width:420px;line-height:1.6;}
+.welcome-chips{display:flex;flex-wrap:wrap;gap:0.5rem;justify-content:center;margin-top:0.5rem;}
+.chip{background:var(--surface2);border:1px solid var(--border2);color:var(--text2);padding:0.4rem 0.9rem;border-radius:20px;font-size:0.78rem;cursor:pointer;transition:all 0.15s;}
+.chip:hover{border-color:var(--accent);color:var(--accent);}
+
+/* Messages */
+.msg-row{display:flex;gap:0.75rem;align-items:flex-start;animation:fadeIn 0.2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.msg-row.user{flex-direction:row-reverse;}
+.avatar{width:30px;height:30px;min-width:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:600;}
+.avatar.agent{background:linear-gradient(135deg,var(--accent),#c084fc);color:white;}
+.avatar.user{background:var(--surface2);border:1px solid var(--border2);color:var(--text2);}
+.bubble{max-width:72%;padding:0.75rem 1rem;border-radius:12px;font-size:0.875rem;line-height:1.65;}
+.bubble.agent{background:var(--surface);border:1px solid var(--border);border-top-left-radius:3px;}
+.bubble.user{background:var(--accent);color:white;border-bottom-right-radius:3px;}
+.bubble.agent p{margin-bottom:0.6rem;}
+.bubble.agent p:last-child{margin-bottom:0;}
+.bubble.agent ul,.bubble.agent ol{padding-left:1.3rem;margin:0.5rem 0;}
+.bubble.agent li{margin-bottom:0.3rem;}
+.bubble.agent h1,.bubble.agent h2,.bubble.agent h3{margin:0.8rem 0 0.4rem;color:var(--text);}
+.bubble.agent h3{font-size:0.9rem;}
+.bubble.agent strong{color:var(--text);}
+.bubble.agent pre{margin:0.7rem 0;border-radius:8px;overflow:hidden;}
+.bubble.agent pre code{font-family:var(--mono);font-size:0.78rem;padding:0.9rem 1rem!important;display:block;}
+.bubble.agent code:not(pre code){background:var(--surface2);color:var(--accent2);padding:2px 6px;border-radius:4px;font-family:var(--mono);font-size:0.8em;}
+.code-block-wrap{position:relative;margin:0.7rem 0;}
+.copy-btn{position:absolute;top:6px;right:6px;background:var(--surface2);border:1px solid var(--border2);color:var(--text2);padding:3px 8px;border-radius:5px;cursor:pointer;font-size:0.7rem;transition:all 0.15s;z-index:1;}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent);}
+.file-chip{display:inline-flex;align-items:center;gap:0.4rem;background:rgba(124,106,247,0.12);border:1px solid rgba(124,106,247,0.25);color:var(--accent2);padding:4px 10px;border-radius:20px;font-size:0.75rem;margin-bottom:0.5rem;}
+.typing{display:flex;gap:4px;padding:0.3rem 0;}
+.typing span{width:7px;height:7px;background:var(--accent);border-radius:50%;animation:bounce 1.2s infinite;}
+.typing span:nth-child(2){animation-delay:.2s;}
+.typing span:nth-child(3){animation-delay:.4s;}
+@keyframes bounce{0%,80%,100%{transform:translateY(0);}40%{transform:translateY(-6px);}}
+.error-msg{background:rgba(233,69,96,0.1);border:1px solid rgba(233,69,96,0.3);color:#fca5a5;padding:0.7rem 1rem;border-radius:10px;font-size:0.85rem;}
+
+/* ── Input bar ── */
+.input-bar{padding:0.9rem 1.2rem;border-top:1px solid var(--border);background:var(--sidebar);}
+.file-preview{display:none;align-items:center;gap:0.5rem;padding:0.4rem 0.7rem;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;margin-bottom:0.6rem;font-size:0.8rem;color:var(--text2);}
+.file-preview.show{display:flex;}
+.file-preview-name{flex:1;color:var(--accent2);}
+.remove-file{background:none;border:none;color:var(--text3);cursor:pointer;font-size:1rem;line-height:1;}
+.remove-file:hover{color:var(--red);}
+.input-row{display:flex;gap:0.5rem;align-items:flex-end;}
+.input-wrap{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;display:flex;align-items:flex-end;gap:0.4rem;padding:0.5rem 0.7rem;transition:border-color 0.15s;}
+.input-wrap:focus-within{border-color:var(--accent);}
+#user-input{flex:1;background:none;border:none;color:var(--text);font-size:0.875rem;font-family:var(--font);resize:none;outline:none;max-height:140px;line-height:1.5;padding:0.15rem 0;}
+#user-input::placeholder{color:var(--text3);}
+.attach-btn{background:none;border:none;color:var(--text3);cursor:pointer;padding:4px;border-radius:5px;transition:color 0.15s;line-height:1;font-size:1.1rem;}
+.attach-btn:hover{color:var(--accent);}
+.send-btn{width:38px;height:38px;background:var(--accent);border:none;border-radius:8px;color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1rem;transition:background 0.15s;flex-shrink:0;}
+.send-btn:hover{background:var(--accent2);}
+.send-btn:disabled{background:var(--border2);cursor:not-allowed;}
+.input-hint{margin-top:0.4rem;font-size:0.72rem;color:var(--text3);text-align:center;}
+#file-input{display:none;}
+
+/* ── API key modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);display:none;align-items:center;justify-content:center;z-index:1000;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:1.8rem;width:420px;max-width:90vw;}
+.modal h3{font-size:1.05rem;margin-bottom:0.4rem;}
+.modal p{font-size:0.82rem;color:var(--text2);margin-bottom:1.1rem;line-height:1.5;}
+.modal input{width:100%;background:var(--bg);border:1px solid var(--border2);color:var(--text);border-radius:8px;padding:0.6rem 0.9rem;font-size:0.875rem;outline:none;font-family:var(--font);margin-bottom:0.8rem;}
+.modal input:focus{border-color:var(--accent);}
+.modal-btns{display:flex;gap:0.5rem;justify-content:flex-end;}
+.btn{padding:0.5rem 1.1rem;border-radius:7px;font-size:0.85rem;cursor:pointer;border:none;font-family:var(--font);}
+.btn-primary{background:var(--accent);color:white;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--border2);color:var(--text);}
+
+@media(max-width:600px){
+  .sidebar{width:0;min-width:0;display:none;}
+  .bubble{max-width:90%;}
+}
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="agent-badge">
+      <div class="agent-icon">🤖</div>
+      <div>
+        <div style="display:flex;align-items:center;gap:0.4rem;">
+          <span class="agent-name">Data Analyst Agent</span>
+          <span class="agent-ver">v1</span>
+        </div>
+      </div>
+    </div>
+    <button class="new-chat-btn" onclick="clearChat()">+ New conversation</button>
+  </div>
+  <div class="sidebar-section">Try asking</div>
+  <div class="suggestions-list" id="suggestions-list">
+    <div class="suggestion-item" style="color:var(--text3);font-size:0.75rem;">Loading…</div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="model-pill"><div class="model-dot"></div><span id="model-label">gpt-4o</span></div>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div>
+        <div class="topbar-title">Data Analyst Agent</div>
+        <div class="topbar-sub">Ask anything about data, ML, SQL, Python</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-badge"><span style="width:6px;height:6px;background:var(--green);border-radius:50%;display:inline-block;"></span> Online</div>
+      <button class="icon-btn" onclick="showApiModal()">⚙ API Key</button>
+      <button class="icon-btn" onclick="clearChat()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="chat-area" id="chat-area">
+    <div class="welcome" id="welcome">
+      <div class="welcome-icon">📊</div>
+      <h2>Data Analyst Agent</h2>
+      <p>Ask me anything about data analysis, machine learning, SQL, Python, or upload a CSV/text file for analysis.</p>
+      <div class="welcome-chips" id="welcome-chips"></div>
+    </div>
+  </div>
+
+  <div class="input-bar">
+    <div class="file-preview" id="file-preview">
+      <span>📎</span>
+      <span class="file-preview-name" id="file-preview-name"></span>
+      <button class="remove-file" onclick="removeFile()" title="Remove file">×</button>
+    </div>
+    <div class="input-row">
+      <label class="attach-btn" for="file-input" title="Upload a file (CSV, TXT, JSON, PY, SQL)">📎</label>
+      <input type="file" id="file-input" accept=".csv,.txt,.json,.py,.sql,.md,.log" onchange="onFileSelect(this)"/>
+      <div class="input-wrap">
+        <textarea id="user-input" rows="1" placeholder="Ask about data, ML, SQL, Python…" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      </div>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+    <div class="input-hint">Press Enter to send · Shift+Enter for newline · Attach files for analysis</div>
+  </div>
+</main>
+
+<!-- API Key Modal -->
+<div class="modal-overlay" id="api-modal">
+  <div class="modal">
+    <h3>🔑 OpenAI API Key</h3>
+    <p>Enter your OpenAI API key to power the agent. It's stored only in your browser session and sent to the server for each request.</p>
+    <input type="password" id="api-key-input" placeholder="sk-…" autocomplete="off"/>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="hideApiModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveApiKey()">Save & Connect</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let history = [];
+let uploadedFile = null;
+let apiKey = localStorage.getItem('openai_agent_key') || '';
+
+marked.setOptions({ breaks: true, gfm: true });
+
+// ── Init ──
+window.onload = async () => {
+  await loadSuggestions();
+  if (!apiKey) showApiModal();
+};
+
+async function loadSuggestions() {
+  try {
+    const r = await fetch('/api/suggestions');
+    const d = await r.json();
+    const list = document.getElementById('suggestions-list');
+    const chips = document.getElementById('welcome-chips');
+    list.innerHTML = d.suggestions.map(s =>
+      `<div class="suggestion-item" onclick="useSuggestion('${s.replace(/'/g,"\\'")}')">💬 ${s}</div>`
+    ).join('');
+    chips.innerHTML = d.suggestions.slice(0,4).map(s =>
+      `<div class="chip" onclick="useSuggestion('${s.replace(/'/g,"\\'")}')">✦ ${s}</div>`
+    ).join('');
+  } catch(e) { console.error(e); }
+}
+
+function useSuggestion(s) {
+  document.getElementById('user-input').value = s;
+  sendMessage();
+}
+
+// ── File ──
+function onFileSelect(input) {
+  const file = input.files[0];
+  if (!file) return;
+  uploadedFile = file;
+  document.getElementById('file-preview-name').textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+  document.getElementById('file-preview').classList.add('show');
+}
+
+function removeFile() {
+  uploadedFile = null;
+  document.getElementById('file-input').value = '';
+  document.getElementById('file-preview').classList.remove('show');
+}
+
+// ── Input ──
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 140) + 'px';
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+// ── Chat ──
+async function sendMessage() {
+  const inp = document.getElementById('user-input');
+  const text = inp.value.trim();
+  if (!text) return;
+
+  hideWelcome();
+  appendMsg('user', text, uploadedFile?.name);
+  history.push({ role: 'user', content: text });
+  inp.value = '';
+  inp.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+
+  const file = uploadedFile;
+  removeFile();
+
+  const typingId = showTyping();
+
+  try {
+    let reply;
+    if (file) {
+      const fd = new FormData();
+      fd.append('message', text);
+      fd.append('history', JSON.stringify(history.slice(0,-1)));
+      fd.append('session_id', 'default');
+      fd.append('file', file);
+      if (apiKey) fd.append('api_key', apiKey);
+      const r = await fetch('/api/chat/upload', { method:'POST', body: fd,
+        headers: apiKey ? { 'X-API-Key': apiKey } : {} });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || 'Error');
+      reply = d.reply;
+    } else {
+      const r = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type':'application/json', ...(apiKey ? {'X-API-Key':apiKey}:{}) },
+        body: JSON.stringify({ messages: history, session_id: 'default' })
+      });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.detail || 'Error');
+      reply = d.reply;
+    }
+    removeTyping(typingId);
+    appendMsg('agent', reply);
+    history.push({ role: 'assistant', content: reply });
+  } catch(e) {
+    removeTyping(typingId);
+    appendError(e.message);
+  }
+  document.getElementById('send-btn').disabled = false;
+  document.getElementById('user-input').focus();
+}
+
+function hideWelcome() {
+  const w = document.getElementById('welcome');
+  if (w) w.style.display = 'none';
+}
+
+function appendMsg(role, text, filename) {
+  const area = document.getElementById('chat-area');
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}`;
+
+  const avatar = document.createElement('div');
+  avatar.className = `avatar ${role}`;
+  avatar.textContent = role === 'agent' ? '🤖' : '👤';
+
+  const bubble = document.createElement('div');
+  bubble.className = `bubble ${role}`;
+
+  if (filename) {
+    bubble.innerHTML = `<div class="file-chip">📎 ${filename}</div>`;
+  }
+
+  if (role === 'agent') {
+    bubble.innerHTML += renderMarkdown(text);
+    // wrap code blocks with copy buttons
+    bubble.querySelectorAll('pre code').forEach(block => {
+      hljs.highlightElement(block);
+      const pre = block.parentElement;
+      const wrap = document.createElement('div');
+      wrap.className = 'code-block-wrap';
+      const btn = document.createElement('button');
+      btn.className = 'copy-btn';
+      btn.textContent = 'Copy';
+      btn.onclick = () => { navigator.clipboard.writeText(block.innerText); btn.textContent = 'Copied!'; setTimeout(()=>btn.textContent='Copy',1500); };
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(btn);
+      wrap.appendChild(pre);
+    });
+  } else {
+    const p = document.createElement('p');
+    p.style.whiteSpace = 'pre-wrap';
+    p.textContent = text;
+    bubble.appendChild(p);
+  }
+
+  row.appendChild(avatar);
+  row.appendChild(bubble);
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+}
+
+function renderMarkdown(text) {
+  return marked.parse(text);
+}
+
+function showTyping() {
+  const area = document.getElementById('chat-area');
+  const id = 'typing-' + Date.now();
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.id = id;
+  row.innerHTML = `
+    <div class="avatar agent">🤖</div>
+    <div class="bubble agent"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  area.appendChild(row);
+  area.scrollTop = area.scrollHeight;
+  return id;
+}
+
+function removeTyping(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function appendError(msg) {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = 'error-msg';
+  div.innerHTML = `⚠️ <strong>Error:</strong> ${msg}${msg.includes('API key') ? ' — <a href="#" onclick="showApiModal();return false;" style="color:#fca5a5;">Set your API key</a>' : ''}`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function clearChat() {
+  history = [];
+  const area = document.getElementById('chat-area');
+  area.innerHTML = `<div class="welcome" id="welcome">
+    <div class="welcome-icon">📊</div>
+    <h2>Data Analyst Agent</h2>
+    <p>Ask me anything about data analysis, machine learning, SQL, Python, or upload a CSV/text file for analysis.</p>
+    <div class="welcome-chips" id="welcome-chips"></div>
+  </div>`;
+  loadSuggestions();
+}
+
+// ── API Key modal ──
+function showApiModal() { document.getElementById('api-modal').classList.add('show'); document.getElementById('api-key-input').value = apiKey; }
+function hideApiModal() { document.getElementById('api-modal').classList.remove('show'); }
+function saveApiKey() {
+  const v = document.getElementById('api-key-input').value.trim();
+  if (!v) return;
+  apiKey = v;
+  localStorage.setItem('openai_agent_key', v);
+  hideApiModal();
+}
+document.getElementById('api-modal').addEventListener('click', e => { if(e.target === e.currentTarget) hideApiModal(); });
+</script>
+</body>
+</html>

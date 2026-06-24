@@ -1,0 +1,5 @@
+[project]
+name = "data-analyst-agent"
+version = "1.0.0"
+description = "AI-powered Data Analyst Agent"
+requires-python = ">=3.11"
